@@ -19,13 +19,16 @@ const getTokenFromRequest = (
    * applications or other clients.
    */
 
-  if (
-    req.cookies &&
-    req.cookies[AUTH_COOKIE_NAME]
-  ) {
-    return req.cookies[
-      AUTH_COOKIE_NAME
-    ];
+  if (req.cookies) {
+    if (req.cookies[AUTH_COOKIE_NAME]) {
+      return req.cookies[AUTH_COOKIE_NAME];
+    }
+    if (req.cookies["career_token"]) {
+      return req.cookies["career_token"];
+    }
+    if (req.cookies["token"]) {
+      return req.cookies["token"];
+    }
   }
 
   const authorization =

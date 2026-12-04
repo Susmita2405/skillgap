@@ -21,9 +21,10 @@ export const getAdminDashboard = asyncHandler(async (req, res) => {
     Assessment.countDocuments(),
 
     User.find()
-      .select("name email targetRole createdAt")
+      .select("name email role targetRole customTargetRole lastLoginAt createdAt")
+      .populate("targetRole", "name slug")
       .sort({ createdAt: -1 })
-      .limit(10)
+      .limit(25)
   ]);
 
   res.json({

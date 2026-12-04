@@ -5,6 +5,9 @@ import {
   login,
   logout,
   getCurrentUser,
+  forgotPassword,
+  verifyResetCode,
+  resetPassword,
   updateTargetRole
 } from "../controllers/authController.js";
 
@@ -15,6 +18,12 @@ import {
 import {
   validateRequired
 } from "../middleware/validationMiddleware.js";
+
+import {
+  loginLimiter,
+  forgotPasswordLimiter,
+  otpVerifyLimiter
+} from "../middleware/rateLimitMiddleware.js";
 
 const router = express.Router();
 
@@ -30,6 +39,7 @@ router.post(
 
 router.post(
   "/login",
+  loginLimiter,
   validateRequired([
     "email",
     "password"
@@ -37,9 +47,9 @@ router.post(
   login
 );
 
+// Logout clears the auth cookie regardless of token status
 router.post(
   "/logout",
-  protect,
   logout
 );
 
@@ -49,11 +59,33 @@ router.get(
   getCurrentUser
 );
 
-router.put(
-  "/target-role",
-  protect,
-  updateTargetRole
+/* =========================================================
+   FORGOT & RESET PASSWORD ROUTES
+   ========================================================= */
+
+router.post(
+  "/forgot-password",
+  forgotPasswordLimiter,
+  validateRequired(["email"]),
+  forgotPassword
 );
+
+router.post(
+  "/verify-reset-code",
+  otpVerifyLimiter,
+  validateRequired(["email", "code"]),
+  verifyResetCode
+);
+
+router.post(
+  "/reset-password",
+  validateRequired(["email", "code", "newPassword", "confirmPassword"]),
+  resetPassword
+);
+
+/* =========================================================
+   TARGET ROLE ROUTES
+   ========================================================= */
 
 router.put(
   "/target-role",

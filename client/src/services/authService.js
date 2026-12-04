@@ -87,3 +87,30 @@ export const getCurrentUser = async () => {
 
   return response.data;
 };
+
+export const forgotPassword = async (email) => {
+  const response = await axios.post(
+    `${API_URL}/auth/forgot-password`,
+    { email },
+    { withCredentials: true }
+  );
+  return response.data;
+};
+
+export const verifyResetCode = async (email, code) => {
+  const response = await axios.post(
+    `${API_URL}/auth/verify-reset-code`,
+    { email, code },
+    { withCredentials: true }
+  );
+  return response.data;
+};
+
+export const resetPassword = async ({ email, code, newPassword, confirmPassword }) => {
+  const response = await axios.post(
+    `${API_URL}/auth/reset-password`,
+    { email, code, newPassword, confirmPassword },
+    { withCredentials: true }
+  );
+  return response.data;
+};

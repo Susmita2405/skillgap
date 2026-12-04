@@ -22,6 +22,10 @@ import {
   useAuth
 } from "../../context/AuthContext.jsx";
 
+import PasswordRequirements, {
+  isPasswordStrong
+} from "../../components/auth/PasswordRequirements.jsx";
+
 function Register() {
   const {
     register,
@@ -44,6 +48,11 @@ function Register() {
   const [
     showPassword,
     setShowPassword
+  ] = useState(false);
+
+  const [
+    showConfirmPassword,
+    setShowConfirmPassword
   ] = useState(false);
 
   const [
@@ -94,28 +103,22 @@ function Register() {
         setError(
           "Name must contain at least 2 characters."
         );
-
         return;
       }
 
-      if (
-        !form.email.trim()
-      ) {
+      const cleanEmail = form.email.trim();
+      const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+      if (!cleanEmail || !emailRegex.test(cleanEmail) || cleanEmail.includes("..")) {
         setError(
-          "Email is required."
+          "Please enter a valid email address (e.g. user@gmail.com)."
         );
-
         return;
       }
 
-      if (
-        form.password.length <
-        8
-      ) {
+      if (!isPasswordStrong(form.password)) {
         setError(
-          "Password must contain at least 8 characters."
+          "Please ensure your password meets all strong password requirements."
         );
-
         return;
       }
 
@@ -126,7 +129,6 @@ function Register() {
         setError(
           "Passwords do not match."
         );
-
         return;
       }
 
@@ -134,12 +136,10 @@ function Register() {
 
       try {
         await register({
-          name:
-            form.name.trim(),
-          email:
-            form.email.trim(),
-          password:
-            form.password
+          name: form.name.trim(),
+          email: cleanEmail,
+          password: form.password,
+          confirmPassword: form.confirmPassword
         });
 
         navigate(
@@ -148,11 +148,13 @@ function Register() {
             replace: true
           }
         );
-      } catch (error) {
-        setError(
-          error.friendlyMessage ||
-          "Unable to create your account."
-        );
+      } catch (err) {
+        const errorMsg =
+          err?.response?.data?.message ||
+          err?.friendlyMessage ||
+          err?.message ||
+          "Unable to create your account.";
+        setError(errorMsg);
       } finally {
         setLoading(false);
       }
@@ -294,6 +296,11 @@ function Register() {
                       )
                     }
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                    aria-label={
+                      showPassword
+                        ? "Hide password"
+                        : "Show password"
+                    }
                   >
                     {showPassword ? (
                       <EyeOff className="h-5 w-5" />
@@ -301,6 +308,11 @@ function Register() {
                       <Eye className="h-5 w-5" />
                     )}
                   </button>
+                </div>
+
+                {/* REAL-TIME PASSWORD CHECKLIST */}
+                <div className="mt-2.5">
+                  <PasswordRequirements password={form.password} />
                 </div>
               </div>
 
@@ -319,7 +331,7 @@ function Register() {
                     id="confirmPassword"
                     name="confirmPassword"
                     type={
-                      showPassword
+                      showConfirmPassword
                         ? "text"
                         : "password"
                     }
@@ -331,8 +343,30 @@ function Register() {
                       handleChange
                     }
                     placeholder="Repeat your password"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-3 pl-11 pr-4 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-3 pl-11 pr-12 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500"
                   />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowConfirmPassword(
+                        (value) =>
+                          !value
+                      )
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                    aria-label={
+                      showConfirmPassword
+                        ? "Hide confirm password"
+                        : "Show confirm password"
+                    }
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
                 </div>
               </div>
 

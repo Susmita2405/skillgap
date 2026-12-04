@@ -80,6 +80,26 @@ export const authApi = {
       );
 
     return response.data;
+  },
+
+  forgotPassword: async (email) => {
+    const response = await api.post("/auth/forgot-password", { email });
+    return response.data;
+  },
+
+  verifyResetCode: async ({ email, code }) => {
+    const response = await api.post("/auth/verify-reset-code", { email, code });
+    return response.data;
+  },
+
+  resetPassword: async ({ email, code, newPassword, confirmPassword }) => {
+    const response = await api.post("/auth/reset-password", {
+      email,
+      code,
+      newPassword,
+      confirmPassword
+    });
+    return response.data;
   }
 };
 

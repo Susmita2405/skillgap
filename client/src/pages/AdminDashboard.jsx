@@ -167,65 +167,59 @@ export default function AdminDashboard() {
               <thead className="bg-slate-950">
 
                 <tr>
-
-                  <th className="text-left p-4">
-                    Name
-                  </th>
-
-                  <th className="text-left p-4">
-                    Email
-                  </th>
-
-                  <th className="text-left p-4">
-                    Target Role
-                  </th>
-
-                  <th className="text-left p-4">
-                    Joined
-                  </th>
-
+                  <th className="text-left p-4">Name</th>
+                  <th className="text-left p-4">Email</th>
+                  <th className="text-left p-4">Role</th>
+                  <th className="text-left p-4">Target Role</th>
+                  <th className="text-left p-4">Joined</th>
+                  <th className="text-left p-4">Last Login</th>
                 </tr>
-
               </thead>
 
-
               <tbody>
+                {(data.recentUsers || []).map((user) => {
+                  const targetRoleName =
+                    user.targetRole?.name ||
+                    user.customTargetRole ||
+                    (typeof user.targetRole === "string" ? user.targetRole : "Not selected");
 
-                {(data.recentUsers || []).map(
-                  (user) => (
-
+                  return (
                     <tr
                       key={user._id}
-                      className="border-t border-slate-800"
+                      className="border-t border-slate-800 hover:bg-slate-950/40 transition"
                     >
-
+                      <td className="p-4 font-medium text-white">{user.name}</td>
+                      <td className="p-4 text-slate-400">{user.email}</td>
                       <td className="p-4">
-                        {user.name}
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            user.role === "admin"
+                              ? "bg-red-500/20 text-red-300 border border-red-500/30"
+                              : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                          }`}
+                        >
+                          {user.role || "student"}
+                        </span>
                       </td>
-
+                      <td className="p-4 text-slate-300">
+                        {targetRoleName}
+                      </td>
                       <td className="p-4 text-slate-400">
-                        {user.email}
-                      </td>
-
-                      <td className="p-4">
-                        {user.targetRole || "Not selected"}
-                      </td>
-
-                      <td className="p-4 text-slate-400">
-
                         {user.createdAt
-                          ? new Date(
-                              user.createdAt
-                            ).toLocaleDateString()
+                          ? new Date(user.createdAt).toLocaleDateString()
                           : "-"}
-
                       </td>
-
+                      <td className="p-4 text-slate-400 text-xs">
+                        {user.lastLoginAt
+                          ? new Date(user.lastLoginAt).toLocaleString([], {
+                              dateStyle: "short",
+                              timeStyle: "short"
+                            })
+                          : <span className="text-slate-600">Never</span>}
+                      </td>
                     </tr>
-
-                  )
-                )}
-
+                  );
+                })}
               </tbody>
 
             </table>

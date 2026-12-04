@@ -1,14 +1,17 @@
 import {
+  Link,
   Navigate,
   Route,
   Routes
 } from "react-router-dom";
 
+import { useAuth } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
 import AppLayout from "./layouts/AppLayout.jsx";
 
 import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
+import ForgotPassword from "./pages/auth/ForgotPassword.jsx";
 import CareerRoadmap from "./pages/CareerRoadmap";
 import Dashboard from "./pages/Dashboard.jsx";
 import Assessment from "./pages/Assessment.jsx";
@@ -25,6 +28,7 @@ import Activity from "./pages/Activity.jsx";
 import SavedItems from "./pages/SavedItems.jsx";
 import Skills from "./pages/Skills.jsx";
 import ResumeAnalysis from "./pages/ResumeAnalysis.jsx";
+import AiCareerAssistant from "./pages/AiCareerAssistant.jsx";
 
 
 import AdminDashboard from "./pages/AdminDashboard.jsx";
@@ -34,6 +38,8 @@ import NotFound from "./pages/NotFound.jsx";
 
 
 function LandingPage() {
+  const { user, isAuthenticated, logout } = useAuth();
+
   return (
     <main className="min-h-screen bg-slate-950 text-white">
 
@@ -48,19 +54,41 @@ function LandingPage() {
 
         <div className="flex items-center gap-3">
 
-          <a
-            href="/login"
-            className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
-          >
-            Login
-          </a>
+          {isAuthenticated ? (
+            <>
+              <span className="text-sm text-slate-300 hidden sm:inline">
+                Welcome, <span className="text-white font-medium">{user?.name}</span>
+              </span>
+              <Link
+                to="/dashboard"
+                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold transition hover:bg-blue-500"
+              >
+                Go to Dashboard &rarr;
+              </Link>
+              <button
+                onClick={logout}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-medium text-red-400 transition hover:bg-slate-800 hover:text-red-300 cursor-pointer"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              >
+                Sign In
+              </Link>
 
-          <a
-            href="/register"
-            className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold transition hover:bg-blue-500"
-          >
-            Get Started
-          </a>
+              <Link
+                to="/register"
+                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold transition hover:bg-blue-500"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
 
         </div>
 
@@ -100,19 +128,38 @@ function LandingPage() {
 
           <div className="mt-10 flex flex-wrap gap-4">
 
-            <a
-              href="/register"
-              className="rounded-xl bg-blue-600 px-6 py-3 font-semibold transition hover:bg-blue-500"
-            >
-              Get Started
-            </a>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  className="rounded-xl bg-blue-600 px-6 py-3 font-semibold transition hover:bg-blue-500 inline-flex items-center gap-2"
+                >
+                  Continue to Dashboard &rarr;
+                </Link>
+                <button
+                  onClick={logout}
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-6 py-3 font-semibold text-red-400 transition hover:bg-slate-800 hover:text-red-300 cursor-pointer"
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/register"
+                  className="rounded-xl bg-blue-600 px-6 py-3 font-semibold transition hover:bg-blue-500"
+                >
+                  Get Started
+                </Link>
 
-            <a
-              href="/login"
-              className="rounded-xl border border-slate-700 bg-slate-900 px-6 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
-            >
-              Sign In
-            </a>
+                <Link
+                  to="/login"
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-6 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
+                >
+                  Sign In
+                </Link>
+              </>
+            )}
 
           </div>
 
@@ -194,6 +241,11 @@ export default function App() {
         element={<Register />}
       />
 
+      <Route
+        path="/forgot-password"
+        element={<ForgotPassword />}
+      />
+
 
       {/* ========================= */}
       {/* PROTECTED APPLICATION */}
@@ -238,9 +290,14 @@ export default function App() {
         />
 
         <Route
-  path="/resume-analysis"
-  element={<ResumeAnalysis />}
-/>
+          path="/resume-analysis"
+          element={<ResumeAnalysis />}
+        />
+
+        <Route
+          path="/ai-assistant"
+          element={<AiCareerAssistant />}
+        />
 
  
 

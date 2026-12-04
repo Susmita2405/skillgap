@@ -10,10 +10,11 @@ export const getAI = () => {
 };
 
 export const getCandidateModels = () => {
+  const envChatModel = process.env.GEMINI_CHAT_MODEL ? String(process.env.GEMINI_CHAT_MODEL).trim() : null;
   const envModel = process.env.GEMINI_MODEL ? String(process.env.GEMINI_MODEL).trim() : null;
   const defaults = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.7-flash"];
 
-  const rawList = [envModel, ...defaults].filter(Boolean);
+  const rawList = [envChatModel, envModel, ...defaults].filter(Boolean);
   const sanitized = [];
 
   for (const m of rawList) {
@@ -115,4 +116,124 @@ Return ONLY valid JSON with this structure:
 `;
 
   return executeGeminiRequest({ prompt });
+};
+
+const isRetryableGeminiError = (error) => {
+  const status = error?.status || error?.code;
+  const msg = String(error?.message || "").toLowerCase();
+  return (
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    msg.includes("unavailable") ||
+    msg.includes("high demand") ||
+    msg.includes("rate limit") ||
+    msg.includes("timeout")
+  );
+};
+
+const modelCooldownUntil = new Map();
+const MODEL_COOLDOWN_MS = 60 * 1000;
+const CHAT_MODEL_TIMEOUT_MS = 18000;
+
+const getPrioritizedChatModels = () => {
+  const candidates = getCandidateModels();
+  const now = Date.now();
+  const healthy = [];
+  const cooling = [];
+
+  for (const m of candidates) {
+    const until = modelCooldownUntil.get(m) || 0;
+    if (until > now) {
+      cooling.push(m);
+    } else {
+      healthy.push(m);
+    }
+  }
+
+  return [...healthy, ...cooling];
+};
+
+export const generateGeminiCareerChatResponse = async ({
+  systemInstruction,
+  history = [],
+  message,
+  config = {}
+}) => {
+  const ai = getAI();
+  const candidateModels = getPrioritizedChatModels();
+  let lastError = null;
+
+  const formattedHistory = Array.isArray(history)
+    ? history
+        .filter((item) => item && typeof item.content === "string" && item.content.trim())
+        .map((item) => ({
+          role: item.role === "assistant" || item.role === "model" ? "model" : "user",
+          parts: [{ text: item.content }]
+        }))
+    : [];
+
+  const contents = [
+    ...formattedHistory,
+    {
+      role: "user",
+      parts: [{ text: String(message || "").trim() }]
+    }
+  ];
+
+  for (const model of candidateModels) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction,
+          temperature: 0.65,
+          maxOutputTokens: 2500,
+          abortSignal: AbortSignal.timeout(CHAT_MODEL_TIMEOUT_MS),
+          ...config
+        }
+      });
+
+      const text = response?.text?.trim() || "";
+      if (text) {
+        modelCooldownUntil.delete(model);
+        return {
+          text,
+          modelUsed: model
+        };
+      }
+
+      throw new Error("Empty response returned from Gemini.");
+    } catch (error) {
+      lastError = error;
+      const status = error?.status || error?.code || error?.name || "ERR";
+      console.warn(
+        `[GeminiService:Chat] Model '${model}' failed (${status}):`,
+        error?.message || error
+      );
+
+      if (status === 401 || status === 403) {
+        throw new Error(
+          "Gemini API authentication failed. Please check server GEMINI_API_KEY configuration."
+        );
+      }
+
+      if (isRetryableGeminiError(error) || error?.name === "TimeoutError" || error?.name === "AbortError") {
+        modelCooldownUntil.set(model, Date.now() + MODEL_COOLDOWN_MS);
+      }
+    }
+  }
+
+  console.error(
+    "[GeminiService:Chat] All candidate models failed. Last error:",
+    lastError?.message || lastError
+  );
+  const err = new Error(
+    "The AI Career Assistant could not reach Gemini right now. Please try again in a moment."
+  );
+  err.statusCode = 503;
+  throw err;
 };

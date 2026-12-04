@@ -95,7 +95,12 @@ function Login() {
         setError(
           "Please enter your email and password."
         );
+        return;
+      }
 
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(form.email.trim())) {
+        setError("Please enter a valid email address.");
         return;
       }
 
@@ -103,10 +108,8 @@ function Login() {
 
       try {
         await login({
-          email:
-            form.email.trim(),
-          password:
-            form.password
+          email: form.email.trim(),
+          password: form.password
         });
 
         const destination =
@@ -119,11 +122,13 @@ function Login() {
             replace: true
           }
         );
-      } catch (error) {
-        setError(
-          error.friendlyMessage ||
-          "Unable to login. Please check your credentials."
-        );
+      } catch (err) {
+        const errorMsg =
+          err?.response?.data?.message ||
+          err?.friendlyMessage ||
+          err?.message ||
+          "Unable to login. Please check your credentials.";
+        setError(errorMsg);
       } finally {
         setLoading(false);
       }
@@ -201,12 +206,20 @@ function Login() {
               </div>
 
               <div>
-                <label
-                  htmlFor="password"
-                  className="mb-2 block text-sm font-medium text-slate-300"
-                >
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label
+                    htmlFor="password"
+                    className="block text-sm font-medium text-slate-300"
+                  >
+                    Password
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-semibold text-blue-400 hover:text-blue-300 transition"
+                  >
+                    Forgot Password?
+                  </Link>
+                </div>
 
                 <div className="relative">
                   <LockKeyhole className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />

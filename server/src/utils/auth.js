@@ -57,21 +57,28 @@ const clearAuthCookie = (
   const isProduction =
     env.nodeEnv === "production";
 
-  res.clearCookie(
+  const cookieNames = [
     AUTH_COOKIE_NAME,
-    {
-      httpOnly: true,
+    "career_token",
+    "token",
+    process.env.COOKIE_NAME
+  ].filter(Boolean);
 
-      secure: isProduction,
+  const baseOptions = {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/"
+  };
 
-      sameSite:
-        isProduction
-          ? "none"
-          : "lax",
-
-      path: "/"
-    }
-  );
+  cookieNames.forEach((name) => {
+    res.clearCookie(name, baseOptions);
+    res.cookie(name, "", {
+      ...baseOptions,
+      expires: new Date(0),
+      maxAge: 0
+    });
+  });
 };
 
 export {

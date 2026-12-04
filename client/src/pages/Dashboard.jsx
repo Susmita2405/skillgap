@@ -20,6 +20,7 @@ import {
   FileText,
   ArrowUpRight,
   Github,
+  Bot,
 } from "lucide-react";
 
 
@@ -895,6 +896,14 @@ useEffect(() => {
                 ↗
               </span>
 
+            </Link>
+
+            <Link
+              to="/ai-assistant"
+              className="inline-flex items-center gap-2 rounded-xl border border-blue-500/40 bg-blue-600/15 px-4 py-2.5 text-sm font-semibold text-blue-300 transition hover:bg-blue-600/25 hover:text-white"
+            >
+              <Bot size={17} />
+              <span>AI Career Assistant</span>
             </Link>
 
           </div>
@@ -1834,6 +1843,39 @@ useEffect(() => {
           </div>
 
         </section>
+
+
+        {/* ==================================================
+            AI CAREER ASSISTANT
+            ================================================== */}
+
+        {/* <section className="dashboard-card" style={{ marginBottom: "28px" }}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-blue-500/30 bg-blue-600/20 text-blue-400">
+                <Bot size={24} />
+              </div>
+              <div>
+                <span className="card-kicker">AI CAREER MENTOR</span>
+                <h2 className="mt-1 text-xl font-semibold text-white">
+                  AI Career Assistant
+                </h2>
+                <p className="mt-1 text-sm text-slate-400">
+                  Chat with Gemini AI for personalized resume feedback, job description analysis, missing skills guidance, project ideas, and interview prep.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              to="/ai-assistant"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
+            >
+              <Bot size={17} />
+              <span>Chat with AI Mentor</span>
+              <span>↗</span>
+            </Link>
+          </div>
+        </section> */}
 
 
         {/* ==================================================

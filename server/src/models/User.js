@@ -96,12 +96,6 @@ customTargetRole: {
         default: "Beginner"
       },
 
-      targetRole: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Role",
-        default: null
-      },
-
       skillAssessments: {
         type: [skillAssessmentSchema],
         default: []
@@ -151,6 +145,30 @@ customTargetRole: {
 
       lastLoginAt: {
         type: Date,
+        default: null
+      },
+
+      resetPasswordOtp: {
+        type: String,
+        select: false,
+        default: null
+      },
+
+      resetPasswordExpires: {
+        type: Date,
+        select: false,
+        default: null
+      },
+
+      resetPasswordAttempts: {
+        type: Number,
+        select: false,
+        default: 0
+      },
+
+      resetPasswordLastSent: {
+        type: Date,
+        select: false,
         default: null
       }
     },

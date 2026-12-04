@@ -4,7 +4,6 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 //import mongoSanitize from "express-mongo-sanitize";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
 
 import healthRoutes from "./routes/healthRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -30,6 +29,7 @@ import skillRoutes from "./routes/skillRoutes.js";
 import resumeRoutes from "./routes/resumeRoutes.js";
 import careerAnalysisRoutes from "./routes/careerAnalysisRoutes.js";
 import githubRoutes from "./routes/githubRoutes.js";
+import aiAssistantRoutes from "./routes/aiAssistantRoutes.js";
 
 import {
   notFound,
@@ -90,25 +90,6 @@ app.use(cookieParser());
 app.use(
   "/api",
   generalLimiter
-);
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 30,
-
-  standardHeaders: true,
-  legacyHeaders: false,
-
-  message: {
-    success: false,
-    message:
-      "Too many authentication attempts. Please try again later."
-  }
-});
-
-app.use(
-  "/api/auth",
-  authLimiter
 );
 
 // --------------------------------------------------
@@ -257,6 +238,15 @@ app.use(
 app.use(
   "/api/skills",
   skillRoutes
+);
+
+// --------------------------------------------------
+// AI CAREER ASSISTANT
+// --------------------------------------------------
+
+app.use(
+  "/api/ai-assistant",
+  aiAssistantRoutes
 );
 
 // --------------------------------------------------

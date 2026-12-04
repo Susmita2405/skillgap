@@ -1,6 +1,8 @@
 import {
+  Link,
   NavLink,
   Outlet,
+  useLocation,
   useNavigate
 } from "react-router-dom";
 
@@ -24,7 +26,8 @@ import {
   LogOut,
   Menu,
   X,
-  FileText
+  FileText,
+  Bot
 } from "lucide-react";
 
 import { useState } from "react";
@@ -32,23 +35,25 @@ import { useState } from "react";
 import GlobalSearch from "../components/GlobalSearch";
 import NotificationBell from "../components/NotificationBell";
 import ThemeToggle from "../components/ThemeToggle";
-
-import { logout } from "../services/authService";
+import { useAuth } from "../context/AuthContext.jsx";
 
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] =
     useState(false);
 
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAiAssistantPage = location.pathname === "/ai-assistant";
 
   const handleLogout = async () => {
     try {
       await logout();
     } catch (error) {
-      console.error(error);
+      console.error("Logout error:", error);
     }
 
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   const links = [
@@ -85,6 +90,11 @@ export default function AppLayout() {
   path: "/resume-analysis",
   icon: FileText
 },
+    {
+      label: "AI Career Assistant",
+      path: "/ai-assistant",
+      icon: Bot
+    },
     {
       label: "Roadmap",
       path: "/roadmap",
@@ -224,8 +234,42 @@ export default function AppLayout() {
 
             <GlobalSearch />
 
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-3">
+              <Link
+                to="/ai-assistant"
+                title="Open AI Career Assistant"
+                className={`hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                  isAiAssistantPage
+                    ? "bg-blue-600 text-white border-blue-500"
+                    : "bg-blue-600/15 text-blue-300 border-blue-500/30 hover:bg-blue-600/25 hover:text-white"
+                }`}
+              >
+                <Bot size={15} />
+                <span>AI Assistant</span>
+              </Link>
+              <ThemeToggle />
               <NotificationBell />
+
+              {user && (
+                <div className="flex items-center gap-2 pl-3 border-l border-slate-800">
+                  <div className="hidden sm:flex flex-col text-right">
+                    <span className="text-xs font-semibold text-slate-200 leading-tight">
+                      {user.name}
+                    </span>
+                    <span className="text-[10px] text-slate-400 capitalize">
+                      {user.role || "student"}
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleLogout}
+                    title="Sign Out"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 border border-red-500/20 transition cursor-pointer"
+                  >
+                    <LogOut size={14} />
+                    <span className="hidden sm:inline">Logout</span>
+                  </button>
+                </div>
+              )}
             </div>
 
           </div>
@@ -238,22 +282,18 @@ export default function AppLayout() {
 
       </div>
 
+      {!isAiAssistantPage && (
+        <Link
+          to="/ai-assistant"
+          title="AI Career Assistant — Your Personal AI Career Mentor"
+          aria-label="Open AI Career Assistant"
+          className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5 rounded-full bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 ring-1 ring-blue-400/40 transition hover:bg-blue-500 hover:scale-105"
+        >
+          <Bot size={20} />
+          <span className="hidden sm:inline">AI Career Assistant</span>
+        </Link>
+      )}
+
     </div>
   );
 }
-
-
-
-
-
-
-
-// Then in the header:
-
-// <div className="ml-auto flex items-center gap-2">
-
-//   <ThemeToggle />
-
-//   <NotificationBell />
-
-// </div>
