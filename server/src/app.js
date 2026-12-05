@@ -30,6 +30,8 @@ import resumeRoutes from "./routes/resumeRoutes.js";
 import careerAnalysisRoutes from "./routes/careerAnalysisRoutes.js";
 import githubRoutes from "./routes/githubRoutes.js";
 import aiAssistantRoutes from "./routes/aiAssistantRoutes.js";
+import { connectDatabase } from "./config/db.js";
+import { validateEnvironment } from "./config/env.js";
 
 import {
   notFound,
@@ -77,6 +79,20 @@ app.use(
 
 app.use(cookieParser());
 
+
+// --------------------------------------------------
+// DATABASE CONNECTION
+// --------------------------------------------------
+
+app.use(async (req, res, next) => {
+  try {
+    validateEnvironment();
+    await connectDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 // --------------------------------------------------
 // SANITIZATION
 // --------------------------------------------------

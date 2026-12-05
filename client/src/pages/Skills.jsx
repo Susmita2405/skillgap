@@ -264,7 +264,7 @@ const addSkill = async (name = skillName) => {
           })}
         </div>
 
-        {/* OTHER SKILL */}
+        OTHER SKILL
         <div className="other-skill-section">
 
           <h3>Other</h3>
