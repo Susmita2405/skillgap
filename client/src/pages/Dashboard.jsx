@@ -19,8 +19,12 @@ import {
   Plus,
   FileText,
   ArrowUpRight,
-  Github,
   Bot,
+  Sparkles,
+  CheckCircle2,
+  Compass,
+  FolderKanban,
+  TrendingUp,
 } from "lucide-react";
 
 
@@ -51,6 +55,8 @@ const [skillGapLoading, setSkillGapLoading] =
 
   const [showCustomRole, setShowCustomRole] = useState(false);
   const [customRole, setCustomRole] = useState("");
+  const [skillFilter, setSkillFilter] = useState("all");
+  const [showAllSkills, setShowAllSkills] = useState(false);
 
 // =========================
 // LOAD DASHBOARD
@@ -591,1464 +597,648 @@ useEffect(() => {
   ];
 
   // =========================
+  // UI DERIVED HELPERS (display only)
+  // =========================
+
+  const skillGapUrl = targetRoleSlug
+    ? `/skill-gap?role=${encodeURIComponent(targetRoleSlug)}`
+    : "/skill-gap";
+
+  const knownSkillsPreview = Array.from(
+    new Set([
+      ...strongSkills,
+      ...moderateSkills,
+      ...(Array.isArray(user?.currentSkills) ? user.currentSkills : [])
+    ])
+  ).filter(Boolean);
+
+  const totalCategorizedSkills =
+    strongSkills.length + moderateSkills.length + missingSkills.length;
+
+  const strongPct = totalCategorizedSkills
+    ? Math.round((strongSkills.length / totalCategorizedSkills) * 100)
+    : 0;
+  const moderatePct = totalCategorizedSkills
+    ? Math.round((moderateSkills.length / totalCategorizedSkills) * 100)
+    : 0;
+  const missingPct = totalCategorizedSkills
+    ? Math.max(0, 100 - strongPct - moderatePct)
+    : 0;
+
+  const roadmapMilestones = (() => {
+    if (Array.isArray(roadmap?.items) && roadmap.items.length > 0) {
+      return roadmap.items.slice(0, 3).map((item, idx) => ({
+        id: item._id || idx,
+        title: item.title,
+        meta:
+          item.weekStart && item.weekEnd
+            ? `Weeks ${item.weekStart}–${item.weekEnd}`
+            : item.status || "Planned",
+        completed: Boolean(item.completed || item.status === "Completed"),
+        inProgress: item.status === "In Progress"
+      }));
+    }
+    if (Array.isArray(roadmap?.phases) && roadmap.phases.length > 0) {
+      return roadmap.phases.slice(0, 3).map((phase, idx) => ({
+        id: idx,
+        title: phase.title,
+        meta: phase.duration || `Phase ${phase.phaseNumber || idx + 1}`,
+        completed: false,
+        inProgress: idx === 0
+      }));
+    }
+    return [];
+  })();
+
+  const skillGroupsToShow = [
+    {
+      key: "missing",
+      label: "Missing Skills",
+      hint: "Focus on these next to close role gaps",
+      items: missingSkills,
+      dotClass: "missing-dot",
+      pillClass: "missing-pill",
+      emptyText: "All required target skills are covered."
+    },
+    {
+      key: "strong",
+      label: "Strong Skills",
+      hint: "Evidenced across your profile & resume",
+      items: strongSkills,
+      dotClass: "strong-dot",
+      pillClass: "strong-pill",
+      emptyText: "Add skills or analyze your resume to verify strengths."
+    },
+    {
+      key: "moderate",
+      label: "Moderate Skills",
+      hint: "Present, but worth deepening with projects",
+      items: moderateSkills,
+      dotClass: "moderate-dot",
+      pillClass: "moderate-pill",
+      emptyText: "No intermediate skills flagged right now."
+    }
+  ].filter((group) => skillFilter === "all" || skillFilter === group.key);
+
+  // =========================
   // UI
   // =========================
 
-  return (
-    <div className="dashboard-page">
-
-      {/* ==================================================
-          AMBIENT BACKGROUND
-          ================================================== */}
-
-      <div className="dashboard-background">
-
-        <div className="ambient-orb orb-purple"></div>
-
-        <div className="ambient-orb orb-blue"></div>
-
-        <div className="ambient-orb orb-cyan"></div>
-
-        <div className="dashboard-grid-bg"></div>
-
+  const renderSkillBadges = (items, pillClass, emptyText) => {
+    if (!items || items.length === 0) {
+      return <p className="empty-skill">{emptyText}</p>;
+    }
+    const limit = showAllSkills ? items.length : 8;
+    const visible = items.slice(0, limit);
+    return (
+      <div className="skill-list">
+        {visible.map((skill) => (
+          <span key={skill} className={`skill-pill ${pillClass}`}>
+            {skill}
+          </span>
+        ))}
+        {items.length > 8 && (
+          <button
+            type="button"
+            className="skill-more-link"
+            onClick={() => setShowAllSkills((v) => !v)}
+          >
+            {showAllSkills ? "Show less" : `+${items.length - 8} more`}
+          </button>
+        )}
       </div>
+    );
+  };
 
-
-      {/* ==================================================
-          MAIN CONTAINER
-          ================================================== */}
-
-      <main className="dashboard-container">
-
+  return (
+    <div className="sp-dashboard">
+      <main className="sp-shell">
 
         {/* ==================================================
-            HEADER
+            WELCOME HEADER + TARGET ROLE & PRIMARY ACTIONS
             ================================================== */}
-
-        <header className="dashboard-header">
-
-          <div className="header-left">
-
-            <div className="dashboard-eyebrow">
-
-              <span className="eyebrow-dot"></span>
-
-              STUDENT CAREER COMMAND CENTER
-
-            </div>
-
-
-            <h1 className="dashboard-title">
-
-              Welcome back ,
-
-              <span className="title-name">
-
-                {user?.name
-                  ? ` ${user.name}`
-                  : ""}
-
+        <section className="sp-welcome-section">
+          <div className="sp-welcome-copy">
+            <h1 className="sp-hero-title">
+              Welcome back,{" "}
+              <span className="sp-hero-name">
+                {user?.name || "Student"}
               </span>
-
             </h1>
-
-
-            <p className="dashboard-subtitle">
-
-              Track your skills, build your roadmap,
-              and move closer to your dream career.
-
+            <p className="sp-hero-subtitle">
+              {targetRole
+                ? `Building toward ${targetRole}. Review your readiness, close remaining skill gaps, and turn knowledge into real projects.`
+                : "Choose your target career role to unlock personalized skill-gap tracking, roadmaps, and AI mentoring."}
             </p>
-
           </div>
 
-
-          {/* ==================================================
-              HEADER ACTIONS
-              ================================================== */}
-
-          <div className="header-actions">
-
-
-            {/* ==================================================
-                TARGET ROLE
-                ================================================== */}
-
+          <div className="sp-hero-controls">
             <div className="target-role-wrapper">
-
               <button
                 type="button"
-                className="role-pill role-pill-clickable"
+                className="sp-role-selector"
                 onClick={() => {
-
-                  setShowRoleMenu(
-                    !showRoleMenu
-                  );
-
+                  setShowRoleMenu(!showRoleMenu);
                   setShowCustomRole(false);
-
                 }}
                 disabled={savingRole}
               >
-
-                <span className="role-pill-label">
-                  TARGET ROLE
+                <span className="sp-role-kicker">TARGET ROLE</span>
+                <span className="sp-role-current">
+                  {targetRole || "Choose role"}
+                  <span className="role-chevron">{showRoleMenu ? "▲" : "▼"}</span>
                 </span>
-
-
-                <span className="role-pill-value">
-
-                  {targetRole ||
-                    "Choose role"}
-
-                  <span className="role-chevron">
-
-                    {showRoleMenu
-                      ? "▲"
-                      : "▼"}
-
-                  </span>
-
-                </span>
-
               </button>
 
-
-              {/* ==================================================
-                  ROLE MENU
-                  ================================================== */}
-
               {showRoleMenu && (
-
                 <div className="target-role-menu">
+                  <div className="target-role-menu-title">Choose your career</div>
 
-
-                  <div className="target-role-menu-title">
-
-                    Choose your career
-
-                  </div>
-
-
-                  {/* ==================================================
-                      NORMAL ROLES
-                      ================================================== */}
-
-                  {defaultRoleNames.map(
-                    (roleName) => {
-
-                      const role =
-                        roles.find(
-                          (item) =>
-                            item.name ===
-                            roleName
-                        );
-
-                      return (
-
-                       <button
-  key={roleName}
-  type="button"
-  className={`target-role-option ${
-    targetRole === roleName ? "active" : ""
-  }`}
-  onClick={(e) => {
-  e.preventDefault();
-  e.stopPropagation();
-
-  if (!role) {
-    setError(
-      `${roleName} is not available in the backend.`
-    );
-    return;
-  }
-
-  handleRoleSelect(role);
-}}
-  disabled={savingRole}
->
-  <span>{roleName}</span>
-
-  {targetRole === roleName && (
-    <span>✓</span>
-  )}
-</button>
-
-                      );
-
-                    }
-                  )}
-
-
-                  {/* ==================================================
-                      OTHER
-                      ================================================== */}
+                  {defaultRoleNames.map((roleName) => {
+                    const role = roles.find((item) => item.name === roleName);
+                    return (
+                      <button
+                        key={roleName}
+                        type="button"
+                        className={`target-role-option ${
+                          targetRole === roleName ? "active" : ""
+                        }`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          if (!role) {
+                            setError(`${roleName} is not available in the backend.`);
+                            return;
+                          }
+                          handleRoleSelect(role);
+                        }}
+                        disabled={savingRole}
+                      >
+                        <span>{roleName}</span>
+                        {targetRole === roleName && <span>✓</span>}
+                      </button>
+                    );
+                  })}
 
                   <button
                     type="button"
-                    className={`target-role-option ${
-                      showCustomRole
-                        ? "active"
-                        : ""
-                    }`}
-                    onClick={() =>
-                      setShowCustomRole(
-                        !showCustomRole
-                      )
-                    }
+                    className={`target-role-option ${showCustomRole ? "active" : ""}`}
+                    onClick={() => setShowCustomRole(!showCustomRole)}
                     disabled={savingRole}
                   >
-
-                    <span>
-                      Other
-                    </span>
-
-
-                    {showCustomRole && (
-                      <span>
-                        ✓
-                      </span>
-                    )}
-
+                    <span>Other</span>
+                    {showCustomRole && <span>✓</span>}
                   </button>
 
-
-                  {/* ==================================================
-                      CUSTOM ROLE INPUT
-                      ================================================== */}
-
                   {showCustomRole && (
-
                     <div className="custom-role-box">
-
                       <input
                         type="text"
                         value={customRole}
-                        onChange={(e) =>
-                          setCustomRole(
-                            e.target.value
-                          )
-                        }
+                        onChange={(e) => setCustomRole(e.target.value)}
                         onKeyDown={(e) => {
-
-                          if (
-                            e.key === "Enter"
-                          ) {
-
-                            handleCustomRoleSave();
-
-                          }
-
+                          if (e.key === "Enter") handleCustomRoleSave();
                         }}
                         placeholder="Enter your career..."
                         maxLength={80}
                         autoFocus
-                        disabled={
-                          savingRole
-                        }
+                        disabled={savingRole}
                       />
-
-
                       <button
                         type="button"
                         className="custom-role-save"
-                        onClick={
-                          handleCustomRoleSave
-                        }
-                        disabled={
-                          savingRole ||
-                          !customRole.trim()
-                        }
+                        onClick={handleCustomRoleSave}
+                        disabled={savingRole || !customRole.trim()}
                       >
-
-                        {savingRole
-                          ? "Saving..."
-                          : "Save"}
-
+                        {savingRole ? "Saving..." : "Save"}
                       </button>
-
                     </div>
-
                   )}
-
                 </div>
-
               )}
-
             </div>
 
-            
-
-            {/* ==================================================
-                TAKE ASSESSMENT
-                ================================================== */}
-
-            <Link
-              to="/assessment"
-              className="primary-action"
-            >
-
-              <span>
-                Take Assessment
-              </span>
-
-              <span className="action-arrow">
-                ↗
-              </span>
-
+            <Link to="/assessment" className="sp-btn-primary">
+              <span>Take Assessment</span>
+              <ArrowUpRight size={15} />
             </Link>
 
-            <Link
-              to="/ai-assistant"
-              className="inline-flex items-center gap-2 rounded-xl border border-blue-500/40 bg-blue-600/15 px-4 py-2.5 text-sm font-semibold text-blue-300 transition hover:bg-blue-600/25 hover:text-white"
-            >
-              <Bot size={17} />
+            <Link to="/ai-assistant" className="sp-btn-ai">
+              <Bot size={15} />
               <span>AI Career Assistant</span>
             </Link>
-
           </div>
-
-        </header>
-
-
-        {/* ==================================================
-            QUICK STATUS
-            ================================================== */}
-
-        <section className="status-strip">
-
-
-          <div className="status-item">
-
-            <span className="status-indicator online"></span>
-
-            <div>
-
-              <span className="status-label">
-                PROFILE
-              </span>
-
-              <span className="status-value">
-                Active
-              </span>
-
-            </div>
-
-          </div>
-
-
-          <div className="status-divider"></div>
-
-
-          <div className="status-item">
-
-            <span className="status-symbol">
-              ◇
-            </span>
-
-            <div>
-
-              <span className="status-label">
-                CAREER TRACK
-              </span>
-
-              <span className="career-track-value">
-
-                {targetRole ||
-                  "Not selected"}
-
-              </span>
-
-            </div>
-
-          </div>
-
-
-          <div className="status-divider"></div>
-
-
-          <div className="status-item">
-
-            <span className="status-symbol">
-              ✦
-            </span>
-
-            <div>
-
-              <span className="status-label">
-                SYSTEM
-              </span>
-
-              <span className="status-value">
-                Ready to improve
-              </span>
-
-            </div>
-
-            </div>
-
-            </section>
-
-            
-
-         {/* Skills + Resume Section */}
-<div className="dashboard-feature-grid">
-
-  {/* MY SKILLS */}
-  <section className="dashboard-feature-card skills-feature">
-
-    <div className="feature-card-header">
-
-      <div className="feature-icon skills-icon">
-        <Layers3 size={28} />
-      </div>
-
-      <div className="feature-header-content">
-        <div className="feature-title-row">
-          <h2>My Skills</h2>
-
-          
-        </div>
-
-        <p>
-          Manage the technologies, tools and concepts you
-          already know.
-        </p>
-      </div>
-
-    </div>
-
-
-    <div
-  className="skill-action-box"
-  onClick={() => navigate("/skills")}
->
-
-      <div className="skill-plus-icon">
-        <Plus size={30} />
-      </div>
-
-      <div>
-        <h3>Add or update your current skills</h3>
-
-        <p>
-          Tell us what you already know so your skill-gap
-          analysis and career roadmap can reflect your
-          actual starting point.
-        </p>
-      </div>
-
-    </div>
-
-  </section>
-
-
-  {/* RESUME ANALYSIS */}
-  <section className="dashboard-feature-card resume-feature">
-
-    <div className="feature-card-header">
-
-      <div className="feature-icon resume-icon">
-        <FileText size={28} />
-      </div>
-
-      <div className="feature-header-content">
-
-        <div className="feature-title-row">
-
-          <h2>Analyze My Resume</h2>
-
-          <button
-            className="resume-analysis-button"
-            onClick={() => navigate("/resume-analysis")}
-          >
-            Analyze Resume
-            <ArrowUpRight size={16} />
-          </button>
-
-        </div>
-
-        <p>
-          Get AI-powered insights, discover your strengths,
-          find gaps and improve your resume.
-        </p>
-
-        <button
-      onClick={() =>
-        navigate("/resume-analysis")
-      }
-    >
-      Analyze My Profile
-    </button>
-
-      </div>
-
-    </div>
-
-  
-
-
-    <div className="resume-visual">
-
-      <div className="resume-document">
-
-        <div className="resume-avatar"></div>
-
-        <div className="resume-line large"></div>
-        <div className="resume-line"></div>
-        <div className="resume-line"></div>
-        <div className="resume-line short"></div>
-
-      </div>
-
-      <div className="resume-magnifier">
-        <div className="magnifier-glass"></div>
-        <div className="magnifier-handle"></div>
-      </div>
-
-      <span className="resume-spark spark-one">✦</span>
-      <span className="resume-spark spark-two">✦</span>
-      <span className="resume-spark spark-three">✦</span>
-
-    </div>
-
-  </section>
-
-</div>
-
- 
-
-        {/* ==================================================
-            METRICS
-            ================================================== */}
-
-        <section className="metrics-grid">
-
-
-          {/* READINESS */}
-
-          <div className="metric-card readiness-card">
-
-            <div className="metric-top">
-
-              <div className="metric-icon purple-icon">
-                <span>◈</span>
-              </div>
-
-              <span className="metric-tag">
-                CAREER
-              </span>
-
-            </div>
-
-
-            <div className="metric-content">
-
-              <p className="metric-label">
-                Career Readiness
-              </p>
-
-
-              <div className="metric-number-row">
-
-                <span className="metric-number">
-                  {readinessScore}
-                </span>
-
-                <span className="metric-percent">
-                  %
-                </span>
-
-              </div>
-
-
-              <p className="metric-description">
-
-                {getReadinessLabel(
-                  readinessScore
-                )}
-
-              </p>
-
-            </div>
-
-
-            <div className="metric-progress">
-
-              <div className="metric-progress-track">
-
-                <div
-                  className="metric-progress-fill purple-fill"
-                  style={{
-                    width: `${Math.min(
-                      readinessScore,
-                      100
-                    )}%`,
-                  }}
-                ></div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-
-          {/* OVERALL PROGRESS */}
-
-          <div className="metric-card progress-card">
-
-            <div className="metric-top">
-
-              <div className="metric-icon blue-icon">
-                <span>↗</span>
-              </div>
-
-              <span className="metric-tag">
-                PROGRESS
-              </span>
-
-            </div>
-
-
-            <div className="metric-content">
-
-              <p className="metric-label">
-                Overall Progress
-              </p>
-
-
-              <div className="metric-number-row">
-
-                <span className="metric-number">
-                  {overallProgress}
-                </span>
-
-                <span className="metric-percent">
-                  %
-                </span>
-
-              </div>
-
-
-              <p className="metric-description">
-
-                {getProgressLabel(
-                  overallProgress
-                )}
-
-              </p>
-
-            </div>
-
-
-            <div className="metric-progress">
-
-              <div className="metric-progress-track">
-
-                <div
-                  className="metric-progress-fill blue-fill"
-                  style={{
-                    width: `${Math.min(
-                      overallProgress,
-                      100
-                    )}%`,
-                  }}
-                ></div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-
-          {/* MISSING SKILLS */}
-
-          <div className="metric-card missing-card">
-
-            <div className="metric-top">
-
-              <div className="metric-icon orange-icon">
-                <span>!</span>
-              </div>
-
-              <span className="metric-tag">
-                FOCUS
-              </span>
-
-            </div>
-
-
-            <div className="metric-content">
-
-              <p className="metric-label">
-                Missing Skills
-              </p>
-
-
-              <div className="metric-number-row">
-
-                <span className="metric-number">
-                  {missingSkills.length}
-                </span>
-
-                <span className="metric-word">
-                  skills
-                </span>
-
-              </div>
-
-
-              <p className="metric-description">
-                Areas to improve
-              </p>
-
-            </div>
-
-
-            <div className="metric-progress">
-
-              <div className="metric-progress-track">
-
-                <div
-                  className="metric-progress-fill orange-fill"
-                  style={{
-                    width: `${Math.min(
-                      missingSkills.length *
-                        12,
-                      100
-                    )}%`,
-                  }}
-                ></div>
-
-              </div>
-
-            </div>
-
-          </div>
-
         </section>
 
-
         {/* ==================================================
-            MAIN DASHBOARD GRID
+            CORE 2-COLUMN WORKSPACE:
+            LEFT: CAREER READINESS + MY SKILL GAP
+            RIGHT: CAREER ROADMAP TIMELINE
             ================================================== */}
+        <section className="sp-core-grid">
+          <div className="sp-core-left">
+            {/* Card 1: Career Readiness & Overall Progress */}
+            <article className="sp-card sp-readiness-card">
+              <div
+                className="sp-readiness-ring"
+                style={{ "--progress": `${Math.min(readinessScore, 100)}%` }}
+              >
+                <div className="sp-readiness-inner">
+                  <strong>{readinessScore}%</strong>
+                  <span>READINESS</span>
+                </div>
+              </div>
 
-        
+              <div className="sp-readiness-body">
+                <div className="sp-card-top-row">
+                  <h2>Career Readiness</h2>
+                  <Link to="/progress" className="sp-inline-link">
+                    Overall Progress <ArrowUpRight size={13} />
+                  </Link>
+                </div>
 
-           <section className="main-dashboard-grid">
-          {/* ==================================================
-              SKILL GAP
-              ================================================== */}
-
-          <div className="dashboard-card skill-card">
-
-            <div className="card-header">
-
-              <div>
-
-                <span className="card-kicker">
-                  ANALYSIS
-                </span>
-
-                <h2>
-                  Your Skill Gap
-                </h2>
-
-                <p>
-                  Understand where you stand
-                  and what to learn next.
+                <p className="sp-readiness-summary">
+                  Overall Progress: <strong>{overallProgress}%</strong> ({getProgressLabel(overallProgress)}) • Career Readiness:{" "}
+                  <span className="sp-status-highlight">
+                    {getReadinessLabel(readinessScore)}
+                  </span>
                 </p>
 
-              </div>
-
-
-              <Link
-  to={
-    targetRoleSlug
-      ? `/skill-gap?role=${encodeURIComponent(targetRoleSlug)}`
-      : "/skill-gap"
-  }
-  className="card-link"
->
-  Explore All
-
-  <span>
-    ↗
-  </span>
-</Link>
-
-            </div>
-
-
-            <div className="skill-columns">
-
-
-              {/* STRONG */}
-
-              <div className="skill-column">
-
-                <div className="skill-heading">
-
-                  <span className="skill-dot strong-dot"></span>
-
-                  <span>
-                    Strong
+                <div className="sp-readiness-meta-row">
+                  <span className="sp-gap-count">
+                    <Sparkles size={13} />
+                    {missingSkills.length} {missingSkills.length === 1 ? "gap" : "gaps"} to close
                   </span>
-
-                  <small>
-                    {strongSkills.length}
-                  </small>
-
-                </div>
-
-
-                <div className="skill-list">
-
-                  {strongSkills.length >
-                  0 ? (
-
-                    strongSkills.map(
-                      (skill) => (
-
-                        <span
-                          key={skill}
-                          className="skill-pill strong-pill"
-                        >
-                          {skill}
-                        </span>
-
-                      )
-                    )
-
-                  ) : (
-
-                    <span className="empty-skill">
-                      No strong skills yet
-                    </span>
-
-                  )}
-
-                </div>
-
-              </div>
-
-
-              {/* MODERATE */}
-
-              <div className="skill-column">
-
-                <div className="skill-heading">
-
-                  <span className="skill-dot moderate-dot"></span>
-
-                  <span>
-                    Moderate
+                  <span className="sp-meta-sep">•</span>
+                  <span className="sp-strong-count">
+                    <TrendingUp size={13} />
+                    {strongSkills.length} strong skills
                   </span>
-
-                  <small>
-                    {moderateSkills.length}
-                  </small>
-
                 </div>
+              </div>
+            </article>
 
-
-                <div className="skill-list">
-
-                  {moderateSkills.length >
-                  0 ? (
-
-                    moderateSkills.map(
-                      (skill) => (
-
-                        <span
-                          key={skill}
-                          className="skill-pill moderate-pill"
-                        >
-                          {skill}
-                        </span>
-
-                      )
-                    )
-
-                  ) : (
-
-                    <span className="empty-skill">
-                      No moderate skills
-                    </span>
-
+            {/* Card 2: My Skill Gap */}
+            <article className="sp-card sp-skillgap-card">
+              <div className="sp-card-header-row">
+                <div>
+                  <h2>My Skill Gap</h2>
+                  {totalCategorizedSkills > 0 && (
+                    <div className="sp-mini-dist-wrap">
+                      <div className="sp-distribution-bar" aria-label="Skill readiness distribution">
+                        {strongPct > 0 && (
+                          <div
+                            className="sp-dist-segment sp-dist-strong"
+                            style={{ width: `${strongPct}%` }}
+                            title={`Strong: ${strongSkills.length}`}
+                          />
+                        )}
+                        {moderatePct > 0 && (
+                          <div
+                            className="sp-dist-segment sp-dist-moderate"
+                            style={{ width: `${moderatePct}%` }}
+                            title={`Moderate: ${moderateSkills.length}`}
+                          />
+                        )}
+                        {missingPct > 0 && (
+                          <div
+                            className="sp-dist-segment sp-dist-missing"
+                            style={{ width: `${missingPct}%` }}
+                            title={`Missing: ${missingSkills.length}`}
+                          />
+                        )}
+                      </div>
+                    </div>
                   )}
-
                 </div>
 
+                <div className="sp-skillgap-actions">
+                  <div className="sp-filter-tabs" role="tablist" aria-label="Skill filter">
+                    {[
+                      { id: "all", label: "All" },
+                      { id: "missing", label: `Missing (${missingSkills.length})` },
+                      { id: "strong", label: `Strong (${strongSkills.length})` },
+                      { id: "moderate", label: `Mod (${moderateSkills.length})` }
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={skillFilter === tab.id}
+                        className={`sp-filter-tab ${skillFilter === tab.id ? "active" : ""}`}
+                        onClick={() => setSkillFilter(tab.id)}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <Link to={skillGapUrl} className="sp-inline-link">
+                    Explore All <ArrowUpRight size={13} />
+                  </Link>
+                </div>
               </div>
 
+              {skillFilter === "all" ? (
+                <>
+                  <div className="sp-skill-split">
+                    <div className="sp-skill-col">
+                      <h3 className="sp-skill-col-title is-missing">
+                        Missing Skills ({missingSkills.length})
+                      </h3>
+                      {renderSkillBadges(
+                        missingSkills,
+                        "missing-pill",
+                        "No missing skills detected."
+                      )}
+                    </div>
 
-              {/* MISSING */}
+                    <div className="sp-skill-col-divider" aria-hidden="true" />
 
-              <div className="skill-column">
+                    <div className="sp-skill-col">
+                      <h3 className="sp-skill-col-title is-strong">
+                        Strong Skills ({strongSkills.length})
+                      </h3>
+                      {renderSkillBadges(
+                        strongSkills,
+                        "strong-pill",
+                        "Add skills or analyze resume to verify strengths."
+                      )}
+                    </div>
+                  </div>
 
-                <div className="skill-heading">
-
-                  <span className="skill-dot missing-dot"></span>
-
-                  <span>
-                    Missing
-                  </span>
-
-                  <small>
-                    {missingSkills.length}
-                  </small>
-
-                </div>
-
-
-                <div className="skill-list">
-
-                  {missingSkills.length >
-                  0 ? (
-
-                    missingSkills.map(
-                      (skill) => (
-
-                        <span
-                          key={skill}
-                          className="skill-pill missing-pill"
-                        >
-                          {skill}
-                        </span>
-
-                      )
-                    )
-
-                  ) : (
-
-                    <span className="empty-skill">
-                      No missing skills
-                    </span>
-
+                  {moderateSkills.length > 0 && (
+                    <div className="sp-moderate-strip">
+                      <h3 className="sp-skill-col-title is-moderate">
+                        Moderate Skills ({moderateSkills.length})
+                      </h3>
+                      {renderSkillBadges(moderateSkills, "moderate-pill", "")}
+                    </div>
                   )}
-
+                </>
+              ) : (
+                <div className="sp-skill-filtered">
+                  {skillGroupsToShow.map((group) => (
+                    <div key={group.key} className="sp-skill-col">
+                      <h3 className={`sp-skill-col-title is-${group.key}`}>
+                        {group.label} ({group.items.length})
+                      </h3>
+                      {renderSkillBadges(group.items, group.pillClass, group.emptyText)}
+                    </div>
+                  ))}
                 </div>
-
-              </div>
-
-            </div>
-
+              )}
+            </article>
           </div>
 
-
-          {/* ==================================================
-              ROADMAP
-              ================================================== */}
-
-          <div className="dashboard-card roadmap-card">
-
-            <div className="card-header">
-
+          {/* Right Column: Vertical Career Roadmap Timeline */}
+          <article className="sp-card sp-roadmap-card">
+            <div className="sp-roadmap-head">
               <div>
-
-                <span className="card-kicker">
-                  YOUR PATH
-                </span>
-
-                <h2>
-                  Career Roadmap
+                <h2 className="sp-roadmap-heading">
+                  {roadmap?.totalWeeks ? `${roadmap.totalWeeks}-Week Career Roadmap` : "Career Roadmap"}
                 </h2>
-
+                <div className="sp-roadmap-subrow">
+                  <span className="sp-roadmap-title">
+                    {roadmap?.title || "Personalized Learning Path"}
+                  </span>
+                  <span className="sp-roadmap-pct">{roadmapProgress}% complete</span>
+                </div>
               </div>
 
-
-              {/* <Link
-                to={
-                  targetRoleSlug
-                    ? `/roadmap?role=${targetRoleSlug}`
-                    : "/roadmap"
-                }
-                className="card-link"
-              > */}
-              <Link
-  to="/career-roadmap"
-  className="card-link"
->
-
-                Open
-
-                <span>
-                  ↗
-                </span>
-
+              <Link to="/career-roadmap" className="sp-inline-link">
+                Open <ArrowUpRight size={13} />
               </Link>
-
             </div>
-
 
             {roadmap ? (
-
-              <div className="roadmap-content">
-
-                <div
-                  className="progress-ring"
-                  style={{
-                    "--progress":
-                      `${roadmapProgress}%`,
-                  }}
-                >
-
-                  <div className="progress-ring-inner">
-
-                    <strong>
-                      {roadmapProgress}%
-                    </strong>
-
-                    <span>
-                      complete
-                    </span>
-
-                  </div>
-
+              <>
+                <div className="sp-track-bar sp-roadmap-bar">
+                  <div
+                    className="sp-track-fill sp-fill-roadmap"
+                    style={{ width: `${Math.min(roadmapProgress, 100)}%` }}
+                  />
                 </div>
 
+                {roadmapMilestones.length > 0 ? (
+                  <ol className="sp-milestone-timeline">
+                    {roadmapMilestones.map((m, idx) => (
+                      <li
+                        key={m.id}
+                        className={`sp-milestone-step ${
+                          m.completed ? "is-done" : m.inProgress ? "is-active" : ""
+                        }`}
+                      >
+                        <span className="sp-step-marker">
+                          {m.completed ? "✓" : idx + 1}
+                        </span>
+                        <div className="sp-step-body">
+                          <strong>{m.title}</strong>
+                          <span>{m.meta}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="sp-empty-note">
+                    Your roadmap is active. Open the full roadmap to inspect weekly topics and mark milestones complete.
+                  </p>
+                )}
 
-                <div className="roadmap-info">
+                <div className="sp-roadmap-footer">
+                  <Link to="/career-roadmap" className="sp-btn-outline-full">
+                    <span>Continue Learning Roadmap</span>
+                    <ArrowUpRight size={15} />
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <div className="sp-pathway-empty">
+                <p>
+                  Complete your skill assessment to generate a week-by-week career roadmap tailored to your skill gaps.
+                </p>
+                <Link to="/career-roadmap" className="sp-btn-primary">
+                  <span>Generate Roadmap</span>
+                  <ArrowUpRight size={15} />
+                </Link>
+              </div>
+            )}
+          </article>
+        </section>
 
-                  <span className="roadmap-status">
-                    ROADMAP ACTIVE
+        {/* ==================================================
+            MY SKILLS & ANALYZE MY RESUME ROW
+            ================================================== */}
+        <section className="sp-tools-grid">
+          <article className="sp-card sp-tool-card">
+            <div className="sp-tool-head">
+              <div className="sp-tool-title-wrap">
+                <span className="sp-col-icon sp-icon-indigo">
+                  <Layers3 size={18} />
+                </span>
+                <div>
+                  <h2>My Skills</h2>
+                  <p>Manage technologies, tools &amp; concepts you already know</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="sp-btn-subtle"
+                onClick={() => navigate("/skills")}
+              >
+                <Plus size={14} />
+                <span>Manage Skills</span>
+              </button>
+            </div>
+
+            {knownSkillsPreview.length > 0 ? (
+              <div className="sp-stack-preview">
+                {knownSkillsPreview.slice(0, 7).map((skill) => (
+                  <span key={skill} className="sp-stack-chip">
+                    {skill}
                   </span>
+                ))}
+                {knownSkillsPreview.length > 7 && (
+                  <Link to="/skills" className="sp-stack-more">
+                    +{knownSkillsPreview.length - 7} more
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <p className="sp-empty-note">
+                Add your current skills so your skill-gap analysis and roadmap reflect your actual starting point.
+              </p>
+            )}
+          </article>
 
-                  <h3>
-                    Keep building momentum.
-                  </h3>
+          <article className="sp-card sp-tool-card">
+            <div className="sp-tool-head">
+              <div className="sp-tool-title-wrap">
+                <span className="sp-col-icon sp-icon-cyan">
+                  <FileText size={18} />
+                </span>
+                <div>
+                  <h2>Analyze My Resume</h2>
+                  <p>Get AI-powered ATS insights, strengths &amp; gap feedback</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="sp-btn-subtle-cyan"
+                onClick={() => navigate("/resume-analysis")}
+              >
+                <span>Analyze Resume</span>
+                <ArrowUpRight size={14} />
+              </button>
+            </div>
+
+            <div className="sp-resume-highlights">
+              <div className="sp-highlight-point">
+                <CheckCircle2 size={14} />
+                <span>PDF parsing &amp; ATS score</span>
+              </div>
+              <div className="sp-highlight-point">
+                <CheckCircle2 size={14} />
+                <span>Missing role keyword check</span>
+              </div>
+              <div className="sp-highlight-point">
+                <CheckCircle2 size={14} />
+                <span>Synced with AI Assistant</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        {/* ==================================================
+            RECOMMENDED PROJECTS (SPACIOUS 2-COLUMN CARDS)
+            ================================================== */}
+        <section className="sp-projects-section">
+          <div className="sp-section-header">
+            <h2>Recommended Projects</h2>
+
+            <Link to="/projects" className="sp-inline-link sp-header-action">
+              <FolderKanban size={15} />
+              <span>Browse All Projects</span>
+              <ArrowUpRight size={14} />
+            </Link>
+          </div>
+
+          {recommendations.length > 0 ? (
+            <div className="sp-projects-grid">
+              {recommendations.slice(0, 2).map((item, index) => (
+                <article
+                  key={item.project?._id || index}
+                  className="sp-card sp-project-preview"
+                >
+                  <div className="sp-project-top">
+                    <span className="sp-project-difficulty">
+                      {item.project?.difficulty || "INTERMEDIATE"}
+                    </span>
+                    <span className="sp-project-match">
+                      {item.matchScore ?? 0}% match
+                    </span>
+                  </div>
+
+                  <h3>{item.project?.title || "Recommended Project"}</h3>
 
                   <p>
-                    Your personalized learning
-                    journey is{" "}
-                    {roadmapProgress}%
-                    complete.
+                    {item.project?.description ||
+                      "A practical portfolio project designed to close key skill gaps and demonstrate proof of work."}
                   </p>
 
-
-                  <div className="roadmap-meta">
-
-                    <div>
-
-                      <span>
-                        DURATION
-                      </span>
-
-                      <strong>
-                        {roadmap.totalWeeks}{" "}
-                        weeks
-                      </strong>
-
-                    </div>
-
-
-                    <div>
-
-                      <span>
-                        STATUS
-                      </span>
-
-                      <strong>
-                        In progress
-                      </strong>
-
-                    </div>
-
+                  <div className="sp-project-foot">
+                    <Link to="/projects" className="sp-project-details-link">
+                      View project details
+                    </Link>
+                    <Link to="/projects" className="sp-btn-project">
+                      Open Project
+                    </Link>
                   </div>
-
-                </div>
-
-              </div>
-
-            ) : (
-
-              <div className="roadmap-empty">
-
-                <div className="empty-roadmap-icon">
-                  ◇
-                </div>
-
-                <h3>
-                  Your roadmap is waiting.
-                </h3>
-
-                <p>
-                  Complete your assessment to
-                  generate a personalized career
-                  roadmap.
-                </p>
-
-                
-
-              </div>
-
-            )}
-
-          </div>
-
-        </section>
-
-
-
-
-
-        {/* ==================================================
-            PROJECTS
-            ================================================== */}
-
-        <section className="dashboard-card projects-card">
-
-          <div className="card-header">
-
-            <div>
-
-              <span className="card-kicker">
-                BUILD TO LEARN
-              </span>
-
-              <h2>
-                Recommended Projects
-              </h2>
-
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="sp-card sp-projects-empty">
               <p>
-                Build these projects to turn
-                knowledge into proof of skill.
+                Complete your skill assessment or select a target role to unlock tailored project recommendations.
               </p>
-
+              <Link to="/projects" className="sp-btn-subtle">
+                Explore Project Library <ArrowUpRight size={14} />
+              </Link>
             </div>
-
-
-            <Link
-  to={
-    targetRoleSlug
-      ? `/skill-gap?role=${encodeURIComponent(targetRoleSlug)}`
-      : "/skill-gap"
-  }
-  className="card-link"
->
-  View Analysis
-
-  <span>
-    ↗
-  </span>
-</Link>
-
-          </div>
-
-
-          <div className="projects-grid">
-
-            {recommendations.length >
-            0 ? (
-
-              recommendations
-                .slice(0, 4)
-                .map(
-                  (item, index) => (
-
-                    <div
-                      key={
-                        item.project?._id ||
-                        index
-                      }
-                      className="project-card"
-                    >
-
-                      <div className="project-number">
-                        0{index + 1}
-                      </div>
-
-
-                      <div className="project-top">
-
-                        <div className="project-category">
-                          PROJECT
-                        </div>
-
-
-                        <div className="match-score">
-
-                          <span>
-                            {item.matchScore ??
-                              0}
-                          </span>
-
-                          <small>
-                            % MATCH
-                          </small>
-
-                        </div>
-
-                      </div>
-
-
-                      <h3>
-                        {item.project?.title ||
-                          "Recommended Project"}
-                      </h3>
-
-
-                      <p>
-                        {item.project?.description ||
-                          "A practical project designed to improve your career-ready skills."}
-                      </p>
-
-
-                      <div className="project-bottom">
-
-                        <span className="difficulty-badge">
-
-                          {item.project?.difficulty ||
-                            "Intermediate"}
-
-                        </span>
-
-
-                        <span className="project-arrow">
-                          →
-                        </span>
-
-                      </div>
-
-                    </div>
-
-                  )
-                )
-
-            ) : (
-
-              <div className="projects-empty">
-
-                <div>
-                  ◇
-                </div>
-
-                <h3>
-                  Projects will appear here
-                </h3>
-
-                <p>
-                  Complete your assessment to
-                  receive personalized project
-                  recommendations.
-                </p>
-
-              </div>
-
-            )}
-
-          </div>
-
+          )}
         </section>
 
-
         {/* ==================================================
-            AI CAREER ASSISTANT
+            QUICK ACCESS STRIP & QUIET FOOTER
             ================================================== */}
-
-        {/* <section className="dashboard-card" style={{ marginBottom: "28px" }}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-blue-500/30 bg-blue-600/20 text-blue-400">
-                <Bot size={24} />
-              </div>
-              <div>
-                <span className="card-kicker">AI CAREER MENTOR</span>
-                <h2 className="mt-1 text-xl font-semibold text-white">
-                  AI Career Assistant
-                </h2>
-                <p className="mt-1 text-sm text-slate-400">
-                  Chat with Gemini AI for personalized resume feedback, job description analysis, missing skills guidance, project ideas, and interview prep.
-                </p>
-              </div>
-            </div>
-
-            <Link
-              to="/ai-assistant"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
-            >
-              <Bot size={17} />
-              <span>Chat with AI Mentor</span>
-              <span>↗</span>
-            </Link>
+        <section className="sp-quick-access" aria-label="Quick Access">
+          <span className="sp-qa-label">
+            <Compass size={13} />
+            Quick Access
+          </span>
+          <div className="sp-qa-links">
+            <Link to="/assessment" className="sp-qa-pill">Take Assessment</Link>
+            <Link to="/skills" className="sp-qa-pill">My Skills</Link>
+            <Link to="/resume-analysis" className="sp-qa-pill">Analyze My Resume</Link>
+            <Link to="/career-roadmap" className="sp-qa-pill">Career Roadmap</Link>
+            <Link to="/projects" className="sp-qa-pill">Recommended Projects</Link>
+            <Link to="/progress" className="sp-qa-pill">Overall Progress</Link>
+            <Link to="/ai-assistant" className="sp-qa-pill">AI Career Assistant</Link>
           </div>
-        </section> */}
-
-
-        {/* ==================================================
-            QUICK ACTIONS
-            ================================================== */}
-
-        <section className="quick-actions-section">
-
-
-          <div className="quick-heading">
-
-            <div>
-
-              <span className="card-kicker">
-                QUICK ACCESS
-              </span>
-
-              <h2>
-                Keep moving forward
-              </h2>
-
-            </div>
-
-          </div>
-
-
-          <div className="quick-actions-grid">
-
-
-            <Link
-              to="/assessment"
-              className="quick-action primary-quick"
-            >
-
-              <div className="quick-action-icon">
-                ↗
-              </div>
-
-              <div className="quick-action-text">
-
-                <strong>
-                  Take Assessment
-                </strong>
-
-                <span>
-                  Discover your skill gaps
-                </span>
-
-              </div>
-
-              <span className="quick-arrow">
-                →
-              </span>
-
-            </Link>
-
-
-            <Link
-  to={
-    targetRoleSlug
-      ? `/skill-gap?role=${encodeURIComponent(targetRoleSlug)}`
-      : "/skill-gap"
-  }
-  className="quick-action"
->
-
-              <div className="quick-action-icon">
-                ◈
-              </div>
-
-              <div className="quick-action-text">
-
-                <strong>
-                  Skill Gap
-                </strong>
-
-                <span>
-                  Analyze your strengths
-                </span>
-
-              </div>
-
-              <span className="quick-arrow">
-                →
-              </span>
-
-            </Link>
-
-
-            <Link
-              to="/roadmap"
-              className="quick-action"
-            >
-
-              <div className="quick-action-icon">
-                ◇
-              </div>
-
-              <div className="quick-action-text">
-
-                <strong>
-                  Roadmap
-                </strong>
-
-                <span>
-                  Follow your learning path
-                </span>
-
-              </div>
-
-              <span className="quick-arrow">
-                →
-              </span>
-
-            </Link>
-
-
-            <Link
-              to="/progress"
-              className="quick-action"
-            >
-
-              <div className="quick-action-icon">
-                ↗
-              </div>
-
-              <div className="quick-action-text">
-
-                <strong>
-                  Progress
-                </strong>
-
-                <span>
-                  See how far you've come
-                </span>
-
-              </div>
-
-              <span className="quick-arrow">
-                →
-              </span>
-
-            </Link>
-
-          </div>
-
         </section>
-
-
-        {/* ==================================================
-            FOOTER
-            ================================================== */}
 
         <footer className="dashboard-footer">
-
-          <span>
-            STUDENT SKILL-GAP & CAREER PLANNER
-          </span>
-
+          <span>SKILLPATH — STUDENT CAREER PLANNER</span>
           <span className="footer-line"></span>
-
-          <span>
-            BUILD YOUR FUTURE
-          </span>
-
+          <span>BUILD YOUR FUTURE</span>
         </footer>
 
       </main>
-
     </div>
   );
 };
-
-
 
 export default Dashboard;

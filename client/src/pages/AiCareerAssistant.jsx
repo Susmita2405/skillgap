@@ -518,7 +518,7 @@ export default function AiCareerAssistant() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-5rem)] bg-slate-950 text-white overflow-hidden">
+    <div className="flex h-[calc(100vh-4rem)] bg-slate-950/75 text-white overflow-hidden">
       {/* Desktop Chat History Sidebar */}
       <aside className="hidden md:flex w-72 shrink-0 flex-col border-r border-slate-800 bg-slate-900/60">
         {renderSidebarContent()}

@@ -12,32 +12,20 @@ export function ThemeProvider({
   children
 }) {
   const [theme, setTheme] =
-    useState(() => {
-      return (
-        localStorage.getItem(
-          "career-planner-theme"
-        ) || "dark"
-      );
-    });
+    useState("dark");
 
   useEffect(() => {
-    document.documentElement.classList.toggle(
-      "light",
-      theme === "light"
-    );
+    document.documentElement.classList.remove("light");
+    document.documentElement.classList.add("dark");
 
     localStorage.setItem(
       "career-planner-theme",
-      theme
+      "dark"
     );
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme((previous) =>
-      previous === "dark"
-        ? "light"
-        : "dark"
-    );
+    setTheme("dark");
   };
 
   return (

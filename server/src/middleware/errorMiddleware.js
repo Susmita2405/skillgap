@@ -8,61 +8,51 @@ export const notFound = (req, res, next) => {
   next(error);
 };
 
+
 export const errorHandler = (
   error,
   req,
   res,
   next
 ) => {
-  console.error(
-    `[ERROR] ${req.method} ${req.originalUrl}`,
-    error
-  );
-
-  let statusCode =
-    error.statusCode || 500;
+  let statusCode = error.statusCode || 500;
 
   let message =
-    error.message ||
-    "Internal server error";
+    error.message || "Internal server error";
 
-  if (
-    error.name ===
-    "ValidationError"
-  ) {
+  if (error.name === "ValidationError") {
     statusCode = 400;
-
-    message = Object.values(
-      error.errors
-    )
-      .map(
-        (item) => item.message
-      )
+    message = Object.values(error.errors)
+      .map((item) => item.message)
       .join(", ");
   }
 
-  if (
-    error.name ===
-    "CastError"
-  ) {
+  if (error.name === "CastError") {
     statusCode = 400;
     message = "Invalid ID";
   }
 
-  if (
-    error.code === 11000
-  ) {
+  if (error.code === 11000) {
     statusCode = 409;
-    message =
-      "A record with this value already exists";
+    message = "A record with this value already exists";
+  }
+
+  // Expected authentication failure
+  if (statusCode === 401) {
+    console.warn(
+      `[AUTH] ${req.method} ${req.originalUrl}: ${message}`
+    );
+  } else {
+    console.error(
+      `[ERROR] ${req.method} ${req.originalUrl}`,
+      error
+    );
   }
 
   res.status(statusCode).json({
     success: false,
     message,
-
-    ...(process.env.NODE_ENV ===
-      "development" && {
+    ...(process.env.NODE_ENV === "development" && {
       stack: error.stack
     })
   });

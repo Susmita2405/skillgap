@@ -541,13 +541,13 @@
 
   padding: 0 28px;
 
-  border: none;
+  border: 1px solid rgba(59, 130, 246, 0.4);
 
   border-radius: 14px;
 
-  background: #ffffff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
 
-  color: #111118;
+  color: #ffffff;
 
   font-size: 15px;
 
@@ -561,7 +561,7 @@
 .other-add-button:hover {
   transform: translateY(-2px);
 
-  background: #e9e9f0;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
 }
 
 

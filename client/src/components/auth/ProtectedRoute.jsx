@@ -8,7 +8,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 
 import LoadingScreen from "../ui/LoadingScreen.jsx";
 
-function ProtectedRoute() {
+function ProtectedRoute({ children }) {
   const {
     isAuthenticated,
     loading
@@ -35,7 +35,7 @@ function ProtectedRoute() {
     );
   }
 
-  return (
+  return children || (
     <Outlet />
   );
 }

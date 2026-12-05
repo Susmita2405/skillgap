@@ -1,8 +1,8 @@
 .assessment-page {
   min-height: 100vh;
   position: relative;
-  overflow-x: hidden;
-  background: #07070b;
+  overflow-x: clip;
+  background: transparent;
   color: #fff;
 }
 

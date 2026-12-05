@@ -1,3 +1,4 @@
+import api from "../services/api";
 import { useEffect, useState } from "react";
 import {
   User,
@@ -26,28 +27,91 @@ export default function Profile() {
     newPassword: ""
   });
 
+  const [roles, setRoles] = useState([]);
+const [currentRoleLabel, setCurrentRoleLabel] = useState("");
+
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     loadProfile();
   }, []);
 
+  // const loadProfile = async () => {
+  //   try {
+  //     const response = await getProfile();
+
+  //     setProfile(response.data);
+
+  //     setForm({
+  //       name: response.data.name || "",
+  //       targetRole: response.data.targetRole || "",
+  //       education: response.data.education || "",
+  //       bio: response.data.bio || ""
+  //     });
+  //   } catch (error) {
+  //     console.error(error);
+  //   }
+  // };
+
   const loadProfile = async () => {
-    try {
-      const response = await getProfile();
+  try {
+    // Fetch available career roles
+    const rolesResponse = await api.get("/careers");
 
-      setProfile(response.data);
+    const availableRoles =
+      rolesResponse.data?.data || [];
 
-      setForm({
-        name: response.data.name || "",
-        targetRole: response.data.targetRole || "",
-        education: response.data.education || "",
-        bio: response.data.bio || ""
-      });
-    } catch (error) {
-      console.error(error);
-    }
-  };
+    setRoles(availableRoles);
+
+    // Fetch user profile
+    const response = await getProfile();
+
+    const userProfile = response.data;
+
+    setProfile(userProfile);
+
+    // Target role can be an ObjectId or populated object
+    const savedRole = userProfile.targetRole;
+
+    const savedRoleId =
+      typeof savedRole === "object" && savedRole !== null
+        ? savedRole._id || savedRole.id || ""
+        : savedRole || "";
+
+    // Find matching role from careers collection
+    const matchedRole = availableRoles.find(
+      (role) =>
+        String(role._id) === String(savedRoleId) ||
+        role.name === savedRole ||
+        role.slug === savedRole
+    );
+
+    const roleName =
+      matchedRole?.name ||
+      savedRole?.name ||
+      savedRole?.title ||
+      (typeof savedRole === "string" &&
+        !/^[a-f\d]{24}$/i.test(savedRole)
+          ? savedRole
+          : "");
+
+    setCurrentRoleLabel(roleName);
+
+    setForm({
+      name: userProfile.name || "",
+      targetRole:
+        matchedRole?._id ||
+        (typeof savedRole === "object"
+          ? savedRole._id || ""
+          : savedRole || ""),
+      education: userProfile.education || "",
+      bio: userProfile.bio || ""
+    });
+
+  } catch (error) {
+    console.error("Failed to load profile:", error);
+  }
+};
 
   const handleProfileSave = async (e) => {
     e.preventDefault();
@@ -145,7 +209,7 @@ export default function Profile() {
               />
             </div>
 
-            <div>
+            {/* <div>
               <label className="text-sm text-slate-400">
                 Target Role
               </label>
@@ -161,7 +225,51 @@ export default function Profile() {
                 placeholder="backend-developer"
                 className="w-full mt-2 bg-slate-950 border border-slate-800 rounded-xl p-3"
               />
-            </div>
+            </div> */}
+
+            <div>
+  <label className="text-sm text-slate-400">
+    Target Role
+  </label>
+
+  <select
+    value={form.targetRole}
+    onChange={(e) => {
+      const selectedRole = roles.find(
+        (role) => String(role._id) === e.target.value
+      );
+
+      setForm({
+        ...form,
+        targetRole: e.target.value
+      });
+
+      setCurrentRoleLabel(
+        selectedRole?.name || ""
+      );
+    }}
+    className="w-full mt-2 bg-slate-950 border border-slate-800 rounded-xl p-3 text-white"
+  >
+    {form.targetRole &&
+      !roles.some(
+        (role) => String(role._id) === String(form.targetRole)
+      ) && (
+        <option value={form.targetRole}>
+          {currentRoleLabel || "Current saved role"}
+        </option>
+      )}
+
+    <option value="">
+      Select Target Role
+    </option>
+
+    {roles.map((role) => (
+      <option key={role._id} value={role._id}>
+        {role.name || role.title}
+      </option>
+    ))}
+  </select>
+</div>
 
             <div>
               <label className="text-sm text-slate-400">

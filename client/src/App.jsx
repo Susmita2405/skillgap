@@ -7,6 +7,7 @@ import {
 
 import { useAuth } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
+import CareerTechBackground from "./components/CareerTechBackground.jsx";
 import AppLayout from "./layouts/AppLayout.jsx";
 
 import Login from "./pages/auth/Login.jsx";
@@ -41,7 +42,7 @@ function LandingPage() {
   const { user, isAuthenticated, logout } = useAuth();
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
+    <main className="min-h-screen bg-transparent text-white">
 
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-8">
 
@@ -219,8 +220,10 @@ function LandingPage() {
 export default function App() {
 
   return (
-
-    <Routes>
+    <div className="relative min-h-screen bg-[#050507] text-white">
+      <CareerTechBackground />
+      <div className="relative z-10 min-h-screen">
+        <Routes>
 
       {/* ========================= */}
       {/* PUBLIC ROUTES */}
@@ -369,7 +372,9 @@ export default function App() {
         element={<NotFound />}
       />
 
-    </Routes>
+        </Routes>
+      </div>
+    </div>
 
   );
 }
