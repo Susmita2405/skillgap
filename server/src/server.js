@@ -1,4 +1,6 @@
+import dns from "node:dns";
 
+dns.setServers(["10.150.193.55"]);
 import "dotenv/config";
 
 import app from "./app.js";

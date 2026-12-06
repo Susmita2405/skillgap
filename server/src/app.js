@@ -51,11 +51,31 @@ app.disable("x-powered-by");
 // --------------------------------------------------
 
 app.use(helmet());
+
+// app.use(
+//   cors({
+//     origin:
+//       process.env.CLIENT_URL ||
+//       "http://localhost:5173",
+//     credentials: true
+//   })
+// );
+const allowedOrigins = [
+  "https://skillpathfrontend.vercel.app",
+  "http://localhost:5173"
+];
+
 app.use(
   cors({
-    origin:
-      process.env.CLIENT_URL ||
-      "http://localhost:5173",
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(
+        new Error(`CORS blocked origin: ${origin}`)
+      );
+    },
     credentials: true
   })
 );
