@@ -1,4 +1,6 @@
-import { PDFParse } from "pdf-parse";
+import {
+  extractTextFromPdfBuffer
+} from "../services/pdfTextService.js";
 
 import CareerAnalysis from "../models/CareerAnalysis.js";
 import ResumeAnalysis from "../models/ResumeAnalysis.js";
@@ -176,18 +178,8 @@ export const analyzeCareerProfile =
         "CHECKPOINT 5: Extracting resume text..."
       );
 
-      const parser =
-        new PDFParse({
-          data: req.file.buffer
-        });
-
-      const pdfData =
-        await parser.getText();
-
-      await parser.destroy();
-
       const resumeText =
-        pdfData.text?.trim() || "";
+        await extractTextFromPdfBuffer(req.file.buffer);
 
       console.log(
         "Resume text length:",

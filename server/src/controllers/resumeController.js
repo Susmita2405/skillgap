@@ -1,4 +1,6 @@
-import { PDFParse } from "pdf-parse";
+import {
+  extractTextFromPdfBuffer
+} from "../services/pdfTextService.js";
 
 import ResumeAnalysis from "../models/ResumeAnalysis.js";
 
@@ -39,15 +41,7 @@ export const analyzeResume = async (
         req.body.targetRole || ""
       ).trim();
 
-const parser = new PDFParse({
-  data: req.file.buffer,
-});
-
-const pdfData = await parser.getText();
-
-await parser.destroy();
-
-const extractedText = String(pdfData.text || "").trim();
+    const extractedText = await extractTextFromPdfBuffer(req.file.buffer);
 
     if (!extractedText) {
       return res.status(400).json({
