@@ -264,39 +264,7 @@ const addSkill = async (name = skillName) => {
           })}
         </div>
 
-        OTHER SKILL
-        <div className="other-skill-section">
-
-          <h3>Other</h3>
-
-          <p>
-            Can't find your skill? Add it manually.
-          </p>
-
-          <div className="other-input-row">
-
-            <input
-              type="text"
-              placeholder="Type your skill here..."
-              value={skillName}
-              onChange={(e) => setSkillName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  addSkill();
-                }
-              }}
-            />
-
-            <button
-              onClick={() => addSkill()}
-              className="other-add-button"
-            >
-              Add
-            </button>
-
-          </div>
-
-        </div>
+       
 
       </div>
 

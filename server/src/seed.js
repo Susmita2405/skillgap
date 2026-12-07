@@ -14,6 +14,13 @@ import {
   learningResources
 } from "./data/seedData.js";
 
+const toSlug = (text) =>
+  String(text || "general")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 const seedDatabase = async () => {
   try {
     await connectDatabase();
@@ -39,10 +46,17 @@ const seedDatabase = async () => {
 
     console.log(`${projects.length} projects inserted`);
 
-    await LearningResource.insertMany(learningResources);
+    const formattedLearningResources = learningResources.map((resource) => ({
+      ...resource,
+      skillSlug:
+        resource.skillSlug ||
+        toSlug(resource.skill || resource.topic || resource.category || resource.title)
+    }));
+
+    await LearningResource.insertMany(formattedLearningResources);
 
     console.log(
-      `${learningResources.length} learning resources inserted`
+      `${formattedLearningResources.length} learning resources inserted`
     );
 
     console.log("Database seeded successfully");
